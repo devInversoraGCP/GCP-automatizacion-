@@ -1020,3 +1020,16 @@ Correr contra una base **destino de prueba** partiendo de una copia de Mayo:
 ---
 
 **Anterior:** [`22-via-oficial-certificado-digital-api-sii.md`](22-via-oficial-certificado-digital-api-sii.md) · **Volver al** [`README`](README.md)
+
+---
+
+## Cambio 13-oct-2026 — lectura tolerante de columnas del F29
+
+**Síntoma:** en `Contable septiembre` el correo F29 salía **sin** el bloque de honorarios.
+**Causa:** la columna se llama `Honorarios pendientes` (p minúscula) y `_procesar_page` buscaba
+`Honorarios Pendientes` con match exacto; Notion distingue mayúsculas, así que el valor llegaba vacío
+sin ningún error.
+
+**Arreglo:** `_procesar_page` lee todas sus columnas con el helper `_prop(props, nombre)` de `app.py`:
+prioriza el nombre exacto y, si no existe, busca ignorando mayúsculas y espacios al borde (reutiliza
+`_clave_prop`, el mismo criterio que ya usaba el Reset mes). Tests: `tests/test_f29_columnas_tolerantes.py`.

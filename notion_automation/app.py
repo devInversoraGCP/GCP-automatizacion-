@@ -151,18 +151,21 @@ def _procesar_page(page_id: str) -> dict:
     _validar_contable_vigente(page)   # R4: nada de correos desde una copia vieja
     props = page["properties"]
 
-    email = nc.plain(props.get(P_EMAIL, {}))
-    nombre = nc.plain(props.get(P_NOMBRE, {}))
-    rut = nc.plain(props.get("Rut", {}))
-    mes = nc.plain(props.get(P_MES, {}))
-    monto = nc.plain(props.get(P_MONTO, {}))
-    honorarios = nc.plain(props.get(P_HONORARIOS, {}))
-    info_valor = nc.plain(props.get(P_INFO_VALOR, {}))
-    info_motivo = nc.plain(props.get(P_INFO_MOTIVO, {}))
-    asesor_nombres = nc.people_names(props.get(P_ADVISER, {}))
+    # Lectura tolerante (_prop): cada mes se duplica la planilla y alguien puede
+    # renombrar una columna con otra mayúscula ('Honorarios pendientes' en
+    # Contable septiembre, 13-oct-2026); un match exacto la perdía en silencio.
+    email = nc.plain(_prop(props, P_EMAIL))
+    nombre = nc.plain(_prop(props, P_NOMBRE))
+    rut = nc.plain(_prop(props, "Rut"))
+    mes = nc.plain(_prop(props, P_MES))
+    monto = nc.plain(_prop(props, P_MONTO))
+    honorarios = nc.plain(_prop(props, P_HONORARIOS))
+    info_valor = nc.plain(_prop(props, P_INFO_VALOR))
+    info_motivo = nc.plain(_prop(props, P_INFO_MOTIVO))
+    asesor_nombres = nc.people_names(_prop(props, P_ADVISER))
     nombre_asesor = asesor_nombres[0] if asesor_nombres else ""
-    adjuntos = nc.files(props.get(P_ADJUNTOS, {}))
-    msg_adjuntos = nc.plain(props.get(P_MSG_ADJUNTOS, {}))
+    adjuntos = nc.files(_prop(props, P_ADJUNTOS))
+    msg_adjuntos = nc.plain(_prop(props, P_MSG_ADJUNTOS))
 
     # El mes se determina PRIORITARIAMENTE desde el título de la base parent
     # ("Contable Julio" -> "Julio 2026"). Cuando Carlos duplica una página
@@ -850,6 +853,16 @@ def _clave_prop(props: dict, nombre: str) -> str | None:
         if isinstance(k, str) and k.strip().lower() == objetivo:
             return k
     return None
+
+
+def _prop(props: dict, nombre: str) -> dict:
+    """Valor de una propiedad por nombre, tolerando mayúsculas y espacios al
+    borde (ver _clave_prop). El nombre exacto tiene prioridad; si la columna no
+    existe devuelve {} (los helpers nc.plain/files lo tratan como vacío)."""
+    if nombre in props:
+        return props[nombre]
+    real = _clave_prop(props, nombre)
+    return props[real] if real is not None else {}
 
 
 # --- De qué planilla hablamos: el botón NO tiene que saberlo ----------------
