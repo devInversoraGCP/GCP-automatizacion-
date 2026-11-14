@@ -1020,3 +1020,19 @@ Correr contra una base **destino de prueba** partiendo de una copia de Mayo:
 ---
 
 **Anterior:** [`22-via-oficial-certificado-digital-api-sii.md`](22-via-oficial-certificado-digital-api-sii.md) · **Volver al** [`README`](README.md)
+
+---
+
+## Cambio 14-nov-2026 — enlace de pago al SII en el correo F29
+
+Cuando el F29 tiene **impuesto a pagar** (monto > 0), debajo de la fecha límite el correo agrega:
+*"Puede pagar su IVA directamente en el sitio del SII (sii.cl)"*, con enlace a `SII_PAGO_F29_URL`
+(`email_sender.py`). Saldo a favor o sin movimiento → sin enlace (no hay nada que pagar). RRHH no cambia
+(sigue con su enlace a Previred).
+
+- La URL apunta a la entrada de **Servicios online** del SII (`https://www.sii.cl/servicios_online/`):
+  el SII arma su menú con JavaScript y no expone un enlace directo estable a "Declarar y pagar (F29)".
+  Para cambiarla basta editar la constante.
+- Se inyecta en el mismo bloque que la fecha límite (`bloque_fecha_limite` / `linea_fecha_limite`),
+  así que **no se tocaron las plantillas**.
+- Tests: `tests/test_f29_link_pago_sii.py`.

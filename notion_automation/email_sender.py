@@ -76,6 +76,11 @@ BCC_EXTRA = [
 ]
 
 PREVIRED_URL = "https://www.previred.com/wPortal/login/login.jsp"
+# Entrada a "Servicios online" del SII: de ahí el cliente entra con su RUT y
+# clave a Impuestos mensuales -> Declarar y pagar (F29). El SII arma su menú con
+# JavaScript y no expone un enlace directo estable a la página de pago, por eso
+# se apunta a la entrada. Cambiar aquí si GCP prefiere otra página del SII.
+SII_PAGO_F29_URL = "https://www.sii.cl/servicios_online/"
 
 BANCO_GCP_HTML = (
     "Banco Santander · Cuenta Corriente<br>N° 0-000-8577678-9<br>"
@@ -274,6 +279,17 @@ def _bloque_fecha(d: datetime.date) -> tuple[str, str]:
     return html, txt
 
 
+def _bloque_pago_sii() -> tuple[str, str]:
+    """Invitación a pagar el IVA en el sitio del SII (solo F29 con impuesto a pagar)."""
+    html = (
+        f'<p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#3a4658;">'
+        f'Puede pagar su IVA directamente en el sitio del '
+        f'<a href="{SII_PAGO_F29_URL}" style="color:#0B1F3A;font-weight:700;">SII (sii.cl)</a>.</p>'
+    )
+    txt = f"Puede pagar su IVA directamente en el sitio del SII: {SII_PAGO_F29_URL}"
+    return html, txt
+
+
 def _bloque_fecha_rrhh(d: datetime.date) -> tuple[str, str]:
     f = fecha_larga(d)
     html = (
@@ -397,6 +413,11 @@ def render(
             d = fecha_limite(periodo)
             if d:
                 b_fecha = _bloque_fecha(d)
+            # El enlace de pago va pegado a la fecha límite (mismo bloque), así
+            # no hace falta tocar las plantillas. Ver tests/test_f29_link_pago_sii.py.
+            b_sii = _bloque_pago_sii()
+            b_fecha = (b_fecha[0] + b_sii[0],
+                       "\n".join(x for x in (b_fecha[1], b_sii[1]) if x))
     b_hono = _bloque_honorarios(honorarios)
     b_info = _bloque_info(info_valor, info_motivo)
     b_adj = _bloque_adjuntos(msg_adjuntos)
